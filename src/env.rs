@@ -256,8 +256,11 @@ impl Env {
             let key = format!("{prefix}/{param}");
             let stores =
                 self.assign(std::slice::from_ref(param), std::slice::from_ref(&key), arg)?;
-            // only stored arguments are referred to
-            if self.scope().get(param) == Some(&Expr::Ref(key)) {
+            // only stored arguments are referred to, tapped ones keep a history
+            if self.scope().get(param) == Some(&Expr::Ref(key.clone())) {
+                self.resolved.stores.extend(stores);
+            } else if refers_to(body, param) || assigns.iter().any(|a| refers_to(&a.rhs, param)) {
+                self.renames.insert(param.clone(), key);
                 self.resolved.stores.extend(stores);
             }
         }
