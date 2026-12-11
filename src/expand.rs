@@ -526,30 +526,30 @@ mod tests {
     #[test]
     fn expand_builtin() {
         let expr = Expr::Builtin {
-            kind: Builtin::Sin,
+            kind: Builtin::Sine,
             args: vec![Expr::Num(0.0)],
         };
         assert_eq!(
             expand(expr).unwrap(),
             vec![IR::Builtin {
-                kind: Builtin::Sin,
+                kind: Builtin::Sine,
                 args: vec![IR::Num(0.0)]
             }]
         );
 
         let expr = Expr::Builtin {
-            kind: Builtin::Sin,
+            kind: Builtin::Sine,
             args: vec![Expr::Stack(vec![Expr::Num(100.0), Expr::Num(200.0)])],
         };
         assert_eq!(
             expand(expr).unwrap(),
             vec![
                 IR::Builtin {
-                    kind: Builtin::Sin,
+                    kind: Builtin::Sine,
                     args: vec![IR::Num(100.0)]
                 },
                 IR::Builtin {
-                    kind: Builtin::Sin,
+                    kind: Builtin::Sine,
                     args: vec![IR::Num(200.0)]
                 }
             ]

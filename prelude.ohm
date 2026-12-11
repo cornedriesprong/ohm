@@ -1,10 +1,10 @@
 // converts a sine oscillator to an unipolar oscillator useful for modulation
-lfo = |freq = 0.1| sin freq * 0.5 + 0.5
+lfo = |freq = 0.1| sine freq * 0.5 + 0.5
 
-// one pole lowpass IIR filter
+// one pole lowpass IIR filter (leaky integrator)
 lp1 = |x coeff = 0.001|
-  s = ~s + (x - ~s) * coeff
-  s
+  y = ~y + (x - ~y) * coeff
+  y
 
 avg = |x coeff = 0.5| (x + ~x) * coeff
 
@@ -21,8 +21,8 @@ bbd = |in division fb|
   // smoothed, which bends the pitch. starts at `time` instead of sweeping up from 0
   t = (~t == 0) * time + (~t != 0) * (~t + (time - ~t) * (1 - 2.718282 ^ (-20 / sr)))
   // wow: a slow modulation of the delay time
-  a = ~l[t * sr * (1 + 0.004 * sin 0.4)]
-  b = ~r[t * sr * (1 + 0.004 * sin 0.4 0.25)]
+  a = ~l[t * sr * (1 + 0.004 * sine 0.4)]
+  b = ~r[t * sr * (1 + 0.004 * sine 0.4 0.25)]
   // longer delays have a lower clock rate, and so a darker sound
   cutoff = min (max (6000 * (0.05 / t) ^ 0.5) 800) (min 8000 (sr * 0.45))
   c = 1 - 2.718282 ^ (-6.283185 * cutoff / sr)
@@ -52,15 +52,29 @@ rev = |in size = 0.98 damp = 0.2|
   m = mix in * 0.1
   {(side m 0 size damp) (side m 23 size damp)}
 
-// karplus strong plucked string: a burst of noise, one period long, whenever `gate` opens,
-// through a delay line of one period. `decay` (0..1) is the gain per period
-pluck = |freq gate decay|
-  n = sr / freq - 0.5
-  g = gate > 0
-  rise = g > ~g
-  left = rise * n + (1 - rise) * max (~left - 1) 0
-  y = noise * (left > 0) + (~y[n] + ~y[n + 1]) * 0.5 * min (max decay 0) 0.9999
+rise = |x| x > ~x
+
+// dc blocker, ~35 hz
+dc = |x|
+  y = x - ~x + (1 - 220 / sr) * ~y
   y
+
+// karplus strong resonator: a delay line of one period, tuned by an allpass, through an averaging
+// lowpass. `t60` is the time in seconds to decay by 60 db. `mute` (0..1) silences the loop
+string = |exc freq t60 = 2 mute = 0|
+  p = sr / freq - 0.5
+  n = floor (p - 0.5)
+  c = (1 - (p - n)) / (1 + p - n)
+  a = c * ~y[n] + ~y[n + 1] - c * ~a
+  y = exc + (a + ~a) * 0.5 * 0.001 ^ (1 / (max t60 0 * freq)) * (1 - mute)
+  dc y
+
+// plucked string: one period of excitation whenever `gate` opens. `tone` from 0 (sine) to 1 (noisy)
+pluck = |freq gate t60 = 2 tone = 1|
+  r = rise (gate > 0)
+  left = r * sr / freq + (1 - r) * max (~left - 1) 0
+  on = left > 0
+  string (pm freq (tone * 2) * on) freq t60 on
 
 // pink noise: white noise through paul kellet's filter, -3 db per octave
 pink = |amp = 1|
@@ -105,5 +119,34 @@ bres = |k n|
 hit = |k n| bres k n * (1 - clock * n % 1) ^ 5
 
 pm = |freq = 100 fb = 0.2|
-  y = sin freq (~y * fb)
+  y = sine freq (~y * fb)
   y
+
+// complex number arithmetic
+cadd = |z w| z + w
+csub = |z w| z - w
+cscale = |z k| z * k
+
+cmul = |z w|
+  {a b} = z
+  {c d} = w
+  {(a * c - b * d) (a * d + b * c)}
+
+to_polar = |z|
+  {re im} = z
+  m = ((re ^ 2) + (im ^ 2)) ^ 0.5
+  angle = atan im re
+  {m angle}
+
+to_cart = |z|
+  {m angle} = z
+  re = m * (cos angle)
+  im = m * (sin angle)
+  {re im}
+
+reso = |x freq decay = 0.999|
+  w = 2 * pi * freq / sr
+  p = cscale {(cos w) (sin w)} decay
+  y = cadd {x 0} (cmul ~y p)
+  {_ im} = y
+  im

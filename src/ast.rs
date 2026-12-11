@@ -4,6 +4,7 @@ use strum_macros::{Display, EnumString};
 pub(crate) enum UnaryOp {
     Negate,
     Floor,
+    Sin,
     Cos,
     Tanh,
     Abs,
@@ -44,7 +45,7 @@ pub(crate) enum Ast {
 #[strum(serialize_all = "lowercase")]
 pub(crate) enum Builtin {
     Ramp,
-    Sin,
+    Sine,
     Saw,
     Square,
     Tri,
@@ -56,6 +57,7 @@ pub(crate) enum Builtin {
     Mix,
     Clock,
     Floor,
+    Sin,
     Cos,
     Tanh,
     Atan,
@@ -71,7 +73,7 @@ impl Builtin {
     pub(crate) fn defaults(&self) -> &'static [f32] {
         match self {
             // freq, phase offset
-            Builtin::Ramp | Builtin::Sin | Builtin::Saw | Builtin::Square | Builtin::Tri => {
+            Builtin::Ramp | Builtin::Sine | Builtin::Saw | Builtin::Square | Builtin::Tri => {
                 &[100.0, 0.0]
             }
             // input, cutoff, q
@@ -84,7 +86,12 @@ impl Builtin {
             | Builtin::Bar => &[],
             Builtin::Min | Builtin::Max => &[0.0, 0.0],
             Builtin::Atan => &[0.0, 1.0],
-            Builtin::Print | Builtin::Floor | Builtin::Cos | Builtin::Tanh | Builtin::Abs => &[0.0],
+            Builtin::Print
+            | Builtin::Floor
+            | Builtin::Cos
+            | Builtin::Sin
+            | Builtin::Tanh
+            | Builtin::Abs => &[0.0],
         }
     }
 }

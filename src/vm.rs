@@ -90,7 +90,7 @@ impl Program {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Waveform {
     Ramp,
-    Sin,
+    Sine,
     Saw,
     Square,
     Triangle,
@@ -194,6 +194,7 @@ pub fn render(prog: &mut Program, output: &mut [f32], sample_rate: u32) {
                     UnaryOp::Negate => -value,
                     UnaryOp::Floor => value.floor(),
                     UnaryOp::Tanh => value.tanh(),
+                    UnaryOp::Sin => value.sin(),
                     UnaryOp::Cos => value.cos(),
                     UnaryOp::Abs => value.abs(),
                 };
@@ -237,7 +238,7 @@ pub fn render(prog: &mut Program, output: &mut [f32], sample_rate: u32) {
                 let dt = freq.abs() / sample_rate as f32;
                 *stack.top_mut() = match kind {
                     Waveform::Ramp => out_phase,
-                    Waveform::Sin => (out_phase * PI * 2.0).sin(),
+                    Waveform::Sine => (out_phase * PI * 2.0).sin(),
                     Waveform::Saw => 1.0 - out_phase * 2.0 + poly_blep(out_phase, dt),
                     Waveform::Square => {
                         let naive = if out_phase < 0.5 { 1.0 } else { -1.0 };
@@ -535,7 +536,7 @@ mod tests {
 
     #[test]
     fn run_sin() -> Result<(), CompileError> {
-        let mut prog = run_src("sin 440 0.5")?;
+        let mut prog = run_src("sine 440 0.5")?;
         let freq = 440.0_f32;
         let sr = 48_000.0_f32;
         for i in 0_i16..4 {
@@ -545,13 +546,13 @@ mod tests {
         }
 
         // should wrap phase
-        let mut prog = run_src(&format!("sin {}", SAMPLE_RATE / 2))?;
+        let mut prog = run_src(&format!("sine {}", SAMPLE_RATE / 2))?;
         render(&mut prog, SAMPLE_RATE);
         render(&mut prog, SAMPLE_RATE);
         assert_approx_eq(prog.state[0], 0.0);
 
         // frequency is clamped to nyquist
-        let mut prog = run_src(&format!("sin {SAMPLE_RATE}"))?;
+        let mut prog = run_src(&format!("sine {SAMPLE_RATE}"))?;
         render(&mut prog, SAMPLE_RATE);
         assert_approx_eq(prog.state[0], 0.5);
 
@@ -769,7 +770,7 @@ mod tests {
 
         // feedback fm
         let mut prog =
-            run_src("fm_voice = |freq fb|\n  x = sin freq (~x * fb)\n  x\nfm_voice 100 0.5")?;
+            run_src("fm_voice = |freq fb|\n  x = sine freq (~x * fb)\n  x\nfm_voice 100 0.5")?;
         for _ in 0..SAMPLE_RATE {
             assert!(render(&mut prog, SAMPLE_RATE).is_finite());
         }
@@ -919,6 +920,8 @@ mod tests {
             ("floor 1.5", 1.0),
             ("floor (-1.5)", -2.0),
             ("tanh 0", 0.0),
+            ("sin 0", 0.0),
+            ("cos 0", 1.0),
             ("atan 1 1", std::f32::consts::FRAC_PI_4),
             ("atan 1 (-1)", 3.0 * std::f32::consts::FRAC_PI_4),
             ("min 1 2", 1.0),
@@ -1136,10 +1139,10 @@ mod tests {
     }
 
     #[test]
-    fn preserve_sin_phase() -> Result<(), CompileError> {
-        let mut old = run_src("sin 440")?;
+    fn preserve_sine_phase() -> Result<(), CompileError> {
+        let mut old = run_src("sine 440")?;
         assert_approx_eq(render(&mut old, SAMPLE_RATE), 0.0);
-        let mut new = run_src("sin 440")?;
+        let mut new = run_src("sine 440")?;
         new.copy_state_from(&old);
         assert_eq!(old.slots, new.slots);
 
@@ -1147,10 +1150,10 @@ mod tests {
     }
 
     #[test]
-    fn preserve_sin_phase_after_freq_change() -> Result<(), CompileError> {
-        let mut old = run_src("sin 440")?;
+    fn preserve_sine_phase_after_freq_change() -> Result<(), CompileError> {
+        let mut old = run_src("sine 440")?;
         assert_approx_eq(render(&mut old, SAMPLE_RATE), 0.0);
-        let mut new = run_src("sin 220")?;
+        let mut new = run_src("sine 220")?;
         new.copy_state_from(&old);
         assert_eq!(old.slots, new.slots);
 
@@ -1158,18 +1161,18 @@ mod tests {
     }
 
     #[test]
-    fn preserve_sin_phase_in_graph() -> Result<(), CompileError> {
+    fn preserve_sine_phase_in_graph() -> Result<(), CompileError> {
         // nb: this requires the AST paths in `compile_expr`
         let mut old = run_src(
             "freq = 1\n\
-            lfo = sin freq\n\
-            sin (440 + lfo * 100)",
+            lfo = sine freq\n\
+            sine (440 + lfo * 100)",
         )?;
         assert_approx_eq(render(&mut old, SAMPLE_RATE), 0.0);
         let mut new = run_src(
             "freq = 2\n\
-            lfo = sin freq\n\
-            sin (440 + lfo * 100)",
+            lfo = sine freq\n\
+            sine (440 + lfo * 100)",
         )?;
         new.copy_state_from(&old);
         assert_eq!(old.slots, new.slots);

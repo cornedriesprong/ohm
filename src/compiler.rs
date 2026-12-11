@@ -236,7 +236,7 @@ fn compile_builtin(
 
     match kind {
         Builtin::Ramp => compile_osc(prog, Waveform::Ramp, path),
-        Builtin::Sin => compile_osc(prog, Waveform::Sin, path),
+        Builtin::Sine => compile_osc(prog, Waveform::Sine, path),
         Builtin::Saw => compile_osc(prog, Waveform::Saw, path),
         Builtin::Square => compile_osc(prog, Waveform::Square, path),
         Builtin::Tri => compile_osc(prog, Waveform::Triangle, path),
@@ -246,6 +246,7 @@ fn compile_builtin(
         Builtin::Bp => compile_svf(prog, FilterMode::Bp, path),
         Builtin::Hp => compile_svf(prog, FilterMode::Hp, path),
         Builtin::Floor => prog.ops.push(OpCode::Unary(UnaryOp::Floor)),
+        Builtin::Sin => prog.ops.push(OpCode::Unary(UnaryOp::Sin)),
         Builtin::Cos => prog.ops.push(OpCode::Unary(UnaryOp::Cos)),
         Builtin::Tanh => prog.ops.push(OpCode::Unary(UnaryOp::Tanh)),
         Builtin::Abs => prog.ops.push(OpCode::Unary(UnaryOp::Abs)),
@@ -312,15 +313,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn compile_sin() -> Result<(), CompileError> {
-        let prog = compile_src("sin 300 0.5")?;
+    fn compile_sine() -> Result<(), CompileError> {
+        let prog = compile_src("sine 300 0.5")?;
         assert_eq!(
             prog.ops,
             vec![
                 OpCode::Num(300.0),
                 OpCode::Num(0.5),
                 OpCode::Osc {
-                    waveform: Waveform::Sin,
+                    waveform: Waveform::Sine,
                     phase_slot: 0
                 }
             ]
@@ -330,27 +331,27 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn compile_sin_default_args() -> Result<(), CompileError> {
-        let prog = compile_src("sin")?;
+    fn compile_sine_default_args() -> Result<(), CompileError> {
+        let prog = compile_src("sine")?;
         assert_eq!(
             prog.ops,
             vec![
                 OpCode::Num(100.0),
                 OpCode::Num(0.0),
                 OpCode::Osc {
-                    waveform: Waveform::Sin,
+                    waveform: Waveform::Sine,
                     phase_slot: 0
                 }
             ]
         );
-        let prog = compile_src("sin 200")?;
+        let prog = compile_src("sine 200")?;
         assert_eq!(
             prog.ops,
             vec![
                 OpCode::Num(200.0),
                 OpCode::Num(0.0),
                 OpCode::Osc {
-                    waveform: Waveform::Sin,
+                    waveform: Waveform::Sine,
                     phase_slot: 0
                 }
             ]
@@ -564,14 +565,14 @@ pub(crate) mod tests {
     #[test]
     fn compile_shared() -> Result<(), CompileError> {
         // a repeated expression runs once
-        let prog = compile_src("sin 100 + sin 100")?;
+        let prog = compile_src("sine 100 + sine 100")?;
         assert_eq!(
             prog.ops,
             vec![
                 OpCode::Num(100.0),
                 OpCode::Num(0.0),
                 OpCode::Osc {
-                    waveform: Waveform::Sin,
+                    waveform: Waveform::Sine,
                     phase_slot: 0
                 },
                 OpCode::Tee(2),
@@ -581,7 +582,7 @@ pub(crate) mod tests {
         );
 
         // the last item of a seq runs first
-        let prog = compile_src("<(sin 100) 1 (sin 100)>")?;
+        let prog = compile_src("<(sine 100) 1 (sine 100)>")?;
         assert_eq!(
             prog.ops,
             vec![
@@ -590,7 +591,7 @@ pub(crate) mod tests {
                 OpCode::Num(100.0),
                 OpCode::Num(0.0),
                 OpCode::Osc {
-                    waveform: Waveform::Sin,
+                    waveform: Waveform::Sine,
                     phase_slot: 0
                 },
                 OpCode::Tee(4),

@@ -31,7 +31,7 @@ In ohm every expression yields a *signal*, i.e., a continuous stream of samples.
 
 Depending on their context, signals can perform different functions:
 
-1. Generate sound: `sin 440`
+1. Generate sound: `sine 440`
 2. Control parameters (either static or modulating): `voice 200 + lfo 0.5 * 20`
 3. Logic / control flow
 4. Timing / sequencing
@@ -60,7 +60,7 @@ Compose functions from left to right using the `->` operator: `saw 200 -> lp 150
 
 | name | arguments | output |
 |---|---|---|
-| `sin` `saw` `square` `tri` | `freq=100 phase=0` | -1..1, band-limited |
+| `sine` `saw` `square` `tri` | `freq=100 phase=0` | -1..1, band-limited |
 | `ramp` | `freq=100 phase=0` | 0..1 |
 | `noise` | | white noise, -1..1 |
 
@@ -84,7 +84,8 @@ Set the tempo with `bpm = 180`. Default is 120.
 
 | name | arguments |
 |---|---|
-| `floor` `tanh` `abs` | `x` |
+| `floor` `tanh` `atan` `abs` `sin` `cos` | `x` |
+| `atan` | `y x=1` |
 | `min` `max` | `a b` |
 
 Operators: `+ - * / ^ %` and `== != > < >= <=`. Comparisons return 0 or 1.

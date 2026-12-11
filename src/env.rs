@@ -481,12 +481,12 @@ mod tests {
     #[test]
     fn resolve_cycle() -> Result<(), CompileError> {
         assert_eq!(
-            resolve_src("x = sin ~x")?,
+            resolve_src("x = sine ~x")?,
             Resolved {
                 stores: vec![(
                     "x".into(),
                     vec![IR::Builtin {
-                        kind: Builtin::Sin,
+                        kind: Builtin::Sine,
                         args: vec![IR::Tap {
                             name: "x".into(),
                             voice: None,
@@ -867,11 +867,11 @@ mod tests {
     #[test]
     fn dont_shadow_builtins() -> Result<(), CompileError> {
         assert_eq!(
-            resolve_src("sin = |x| x\nsin 100")?,
+            resolve_src("sine = |x| x\nsine 100")?,
             Resolved {
                 stores: vec![],
                 outputs: vec![vec![IR::Builtin {
-                    kind: Builtin::Sin,
+                    kind: Builtin::Sine,
                     args: vec![IR::Num(100.0)]
                 }]]
             }
