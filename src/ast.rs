@@ -4,6 +4,7 @@ use strum_macros::{Display, EnumString};
 pub(crate) enum UnaryOp {
     Negate,
     Floor,
+    Cos,
     Tanh,
     Abs,
 }
@@ -24,6 +25,7 @@ pub(crate) enum BinaryOp {
     Mod,
     Min,
     Max,
+    Atan,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,11 +56,14 @@ pub(crate) enum Builtin {
     Mix,
     Clock,
     Floor,
+    Cos,
     Tanh,
+    Atan,
     Abs,
     Min,
     Max,
     Sr,
+    Pi,
     Bar,
 }
 
@@ -71,9 +76,15 @@ impl Builtin {
             }
             // input, cutoff, q
             Builtin::Lp | Builtin::Bp | Builtin::Hp => &[0.0, 1000.0, 0.707],
-            Builtin::Noise | Builtin::Mix | Builtin::Clock | Builtin::Sr | Builtin::Bar => &[],
+            Builtin::Noise
+            | Builtin::Mix
+            | Builtin::Clock
+            | Builtin::Sr
+            | Builtin::Pi
+            | Builtin::Bar => &[],
             Builtin::Min | Builtin::Max => &[0.0, 0.0],
-            Builtin::Print | Builtin::Floor | Builtin::Tanh | Builtin::Abs => &[0.0],
+            Builtin::Atan => &[0.0, 1.0],
+            Builtin::Print | Builtin::Floor | Builtin::Cos | Builtin::Tanh | Builtin::Abs => &[0.0],
         }
     }
 }

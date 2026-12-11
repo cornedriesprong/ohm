@@ -246,11 +246,14 @@ fn compile_builtin(
         Builtin::Bp => compile_svf(prog, FilterMode::Bp, path),
         Builtin::Hp => compile_svf(prog, FilterMode::Hp, path),
         Builtin::Floor => prog.ops.push(OpCode::Unary(UnaryOp::Floor)),
+        Builtin::Cos => prog.ops.push(OpCode::Unary(UnaryOp::Cos)),
         Builtin::Tanh => prog.ops.push(OpCode::Unary(UnaryOp::Tanh)),
         Builtin::Abs => prog.ops.push(OpCode::Unary(UnaryOp::Abs)),
         Builtin::Min => prog.ops.push(OpCode::Binary(BinaryOp::Min)),
         Builtin::Max => prog.ops.push(OpCode::Binary(BinaryOp::Max)),
+        Builtin::Atan => prog.ops.push(OpCode::Binary(BinaryOp::Atan)),
         Builtin::Sr => prog.ops.push(OpCode::SampleRate),
+        Builtin::Pi => prog.ops.push(OpCode::Num(std::f32::consts::PI)),
         Builtin::Bar => prog.ops.push(OpCode::Bar),
         Builtin::Mix | Builtin::Clock => {
             return Err(CompileError::UnexpectedExpression(kind.to_string()));

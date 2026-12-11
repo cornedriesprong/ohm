@@ -194,6 +194,7 @@ pub fn render(prog: &mut Program, output: &mut [f32], sample_rate: u32) {
                     UnaryOp::Negate => -value,
                     UnaryOp::Floor => value.floor(),
                     UnaryOp::Tanh => value.tanh(),
+                    UnaryOp::Cos => value.cos(),
                     UnaryOp::Abs => value.abs(),
                 };
             }
@@ -215,6 +216,7 @@ pub fn render(prog: &mut Program, output: &mut [f32], sample_rate: u32) {
                     BinaryOp::Mod => lhs % rhs,
                     BinaryOp::Min => lhs.min(rhs),
                     BinaryOp::Max => lhs.max(rhs),
+                    BinaryOp::Atan => lhs.atan2(rhs),
                 };
             }
             OpCode::Osc {
@@ -917,6 +919,8 @@ mod tests {
             ("floor 1.5", 1.0),
             ("floor (-1.5)", -2.0),
             ("tanh 0", 0.0),
+            ("atan 1 1", std::f32::consts::FRAC_PI_4),
+            ("atan 1 (-1)", 3.0 * std::f32::consts::FRAC_PI_4),
             ("min 1 2", 1.0),
             ("max 1 2", 2.0),
             ("sr", SAMPLE_RATE as f32),
